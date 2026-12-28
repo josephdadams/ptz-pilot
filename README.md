@@ -101,7 +101,9 @@ KXWell robotic heads are driven through their control panel, from its REMOTE1 RS
 
 ### Stick assignments
 
-Choose what each axis does — **pan, tilt, zoom, focus** or nothing — or pick a ready-made layout. Each axis has its own invert, deadzone, response curve and top speed.
+Choose what each axis does — **pan, tilt, zoom, focus** or nothing — or pick a ready-made layout. Each axis has its own invert, centre, deadzone, response curve and top speed.
+
+If a camera creeps with nobody touching the controller, an axis isn't resting at zero — common with a joystick's twist or a worn stick. Let go of it and click **Set** under **Centre** to make where it rests its centre. A throttle slider works the same way: park it where you want _stopped_ to be.
 
 ### Buttons
 

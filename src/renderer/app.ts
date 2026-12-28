@@ -631,6 +631,31 @@ function rangeInput(
 	return wrap
 }
 
+/**
+ * Takes wherever the axis is resting now as its centre, for one that drifts when let go. Once set,
+ * it shows the offset and clears it instead.
+ */
+function centreButton(
+	c: ControllerSettings,
+	axis: { id: string; label: string },
+	centre: number,
+	onChange: (centre: number) => void,
+): HTMLElement {
+	const button = document.createElement('button')
+	button.type = 'button'
+	button.className = 'button secondary small'
+	button.textContent = centre === 0 ? 'Set' : `${percent(centre)} ✕`
+	button.title =
+		centre === 0 ? 'Let go of the control, then click to make where it rests its centre' : 'Go back to the usual centre'
+	button.setAttribute('aria-label', `${axis.label}: ${centre === 0 ? 'set centre' : 'clear centre'}`)
+	button.addEventListener('click', () => {
+		if (centre !== 0) return onChange(0)
+		const value = state.controllers[c.id]?.input.axes[axis.id]
+		if (value !== undefined) onChange(value)
+	})
+	return button
+}
+
 function renderAxisRows(c: ControllerSettings): void {
 	const tbody = $<HTMLTableSectionElement>('#axis-rows')
 	tbody.replaceChildren()
@@ -656,6 +681,7 @@ function renderAxisRows(c: ControllerSettings): void {
 		invert.addEventListener('change', () => tune({ invert: invert.checked }))
 		row.insertCell().append(invert)
 
+		row.insertCell().append(centreButton(c, axis, m.centre, (centre) => tune({ centre })))
 		row.insertCell().append(rangeInput(m.deadzone, 0, 0.3, 0.01, percent, (v) => tune({ deadzone: v })))
 		row.insertCell().append(
 			rangeInput(

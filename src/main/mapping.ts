@@ -9,6 +9,11 @@ export interface AxisMapping {
 	/** Which camera movement this axis drives, or none */
 	action: MotionChannel | 'none'
 	invert: boolean
+	/**
+	 * The reading that counts as centre, for an axis that doesn't rest at zero: a worn stick, a
+	 * joystick's twist, or a slider that stays where it is left
+	 */
+	centre: number
 	/** Readings within this fraction of centre count as zero */
 	deadzone: number
 	/** Readings within this fraction of the end count as full travel, so worn sticks still reach max */
@@ -42,6 +47,7 @@ export type ButtonMapping = Record<string, ButtonAction>
 
 export const DEFAULT_AXIS: Omit<AxisMapping, 'action'> = {
 	invert: false,
+	centre: 0,
 	deadzone: 0.08,
 	saturation: 0.03,
 	curve: 2,
@@ -207,14 +213,18 @@ export function defaultButtons(
 
 /**
  * Build a mapping from a set of actions. Axes the layout doesn't mention do nothing. An axis that
- * keeps its job keeps its tuning; otherwise it starts from the defaults for its new one.
+ * keeps its job keeps its tuning; otherwise it starts from the defaults for its new one. Its centre
+ * stays either way, being about the hardware rather than the job.
  */
 export function layoutMapping(axisIds: string[], actions: Actions, base?: Mapping, kind?: ControllerKind): Mapping {
 	const out: Mapping = {}
 	for (const axis of axisIds) {
 		const action = actions[axis] ?? 'none'
 		const previous = base?.[axis]
-		out[axis] = previous && previous.action === action ? { ...previous } : defaultAxis(action, kind)
+		out[axis] =
+			previous && previous.action === action
+				? { ...previous }
+				: { ...defaultAxis(action, kind), centre: previous?.centre ?? DEFAULT_AXIS.centre }
 	}
 	return out
 }
@@ -247,9 +257,20 @@ export function assignAction(
 	return out
 }
 
-/** Apply deadzone, saturation and curve: -1..1 in, -1..1 out */
+/**
+ * Measure a reading from `centre` rather than zero. Each side is stretched on its own, so full
+ * travel still reads -1 or 1 both ways. An axis centred at one end only has the other side.
+ */
+function fromCentre(value: number, centre: number): number {
+	const offset = value - centre
+	const travel = offset > 0 ? 1 - centre : 1 + centre
+	return travel > 0 ? offset / travel : 0
+}
+
+/** Apply centre, deadzone, saturation and curve: -1..1 in, -1..1 out */
 export function shapeAxis(value: number, m: Omit<AxisMapping, 'action'>): number {
-	const magnitude = Math.abs(value)
+	const centred = fromCentre(value, m.centre)
+	const magnitude = Math.abs(centred)
 	const low = Math.min(Math.max(m.deadzone, 0), 0.9)
 	const high = Math.max(1 - Math.max(m.saturation, 0), low + 0.05)
 
@@ -257,7 +278,7 @@ export function shapeAxis(value: number, m: Omit<AxisMapping, 'action'>): number
 	const scaled = Math.min((magnitude - low) / (high - low), 1)
 	const curved = scaled ** Math.max(m.curve, 0.1)
 
-	const sign = Math.sign(value) * (m.invert ? -1 : 1)
+	const sign = Math.sign(centred) * (m.invert ? -1 : 1)
 	return curved * sign
 }
 

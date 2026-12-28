@@ -116,6 +116,7 @@ function sanitiseAxisMapping(m: Partial<AxisMapping> | undefined): AxisMapping {
 	return {
 		action,
 		invert: typeof m?.invert === 'boolean' ? m.invert : DEFAULT_AXIS.invert,
+		centre: num(m?.centre, DEFAULT_AXIS.centre, -1, 1),
 		deadzone: num(m?.deadzone, DEFAULT_AXIS.deadzone, 0, 0.5),
 		saturation: num(m?.saturation, DEFAULT_AXIS.saturation, 0, 0.3),
 		curve: num(m?.curve, DEFAULT_AXIS.curve, 0.5, 4),
