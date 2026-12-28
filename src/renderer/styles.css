@@ -475,6 +475,10 @@ input[type='range'] {
 	font-variant-numeric: tabular-nums;
 }
 
+.mapping .button {
+	white-space: nowrap;
+}
+
 .empty {
 	color: var(--muted);
 	padding: 8px 0;
