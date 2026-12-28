@@ -39,6 +39,38 @@ test('mapping shapes and scales', () => {
 	assert.deepEqual(motion, { pan: 24, tilt: -20, zoom: 8, focus: 0 })
 })
 
+test('an axis that rests off zero is still once its centre is set', () => {
+	const zoom = (value: number, centre?: number) => {
+		const m = layoutMapping(['axis5'], { axis5: 'zoom' })
+		if (centre !== undefined) m.axis5.centre = centre
+		return axesToMotion({ axis5: value }, m, PROFILES.ptzoptics).zoom
+	}
+	assert.equal(zoom(0.12), 1, 'without one it creeps in at the slowest speed')
+	assert.equal(zoom(0.12, 0.12), 0)
+	assert.equal(zoom(0.15, 0.12), 0, 'the deadzone sits around the new centre')
+	assert.equal(zoom(1, 0.12), 8, 'full speed is still reached both ways')
+	assert.equal(zoom(-1, 0.12), -8)
+	assert.ok(zoom(0, 0.5) < 0, 'direction is taken from the new centre')
+
+	// Centred at one end, as a slider or trigger might be
+	assert.equal(zoom(-1, -1), 0)
+	assert.equal(zoom(1, -1), 8)
+	assert.equal(zoom(1, 1), 0)
+	assert.equal(zoom(-1, 1), -8)
+})
+
+test('a centre outlives a change of job, and settings from before there was one get zero', () => {
+	const m = djiDefault()
+	m.leftY.centre = 0.1
+	assert.equal(layoutMapping(DJI_AXES, LAYOUTS.dji.left.actions, m).leftY.centre, 0.1)
+	assert.equal(assignAction(m, 'leftY', 'focus').leftY.centre, 0.1)
+
+	const { centre: _centre, ...old } = m.rightX
+	assert.equal(sanitiseMapping({ rightX: old }).rightX.centre, 0)
+	assert.equal(sanitiseMapping({ rightX: { ...old, centre: 9 } }).rightX.centre, 1)
+	assert.equal(sanitiseMapping({ rightX: { ...old, centre: -0.2 } }).rightX.centre, -0.2)
+})
+
 test('gamepad default layout: left stick pan/tilt, triggers zoom', () => {
 	const m = layoutMapping(GAMEPAD_AXES, LAYOUTS.gamepad.leftTriggers.actions)
 	const motion = axesToMotion({ leftX: -1, leftY: 1, triggers: -1 }, m, PROFILES.sony)
